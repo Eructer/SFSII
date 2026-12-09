@@ -182,7 +182,7 @@ def test(model, test_loader, n_classes=5, tile=512, overlap=64,
                             minlength=n_classes ** 2).reshape(n_classes, n_classes)
 
         # instance-level (PQ)
-        pr_inst, pr_cls, _ = semantic_to_panoptic(probs)
+        pr_inst, pr_cls, _ = semantic_to_panoptic(probs, logits=logits, n_classes=n_classes)
         gt_inst = inst[0].numpy()
         ids, first = np.unique(gt_inst.ravel(), return_index=True)
         gt_cls = {int(k): int(gt.ravel()[f]) for k, f in zip(ids, first) if k > 0}
@@ -486,7 +486,7 @@ if __name__ == "__main__":
     KIND = "lite" # Type of network, lite and ibnn include ibnn structure
     
     ## Create config of model to train, also used for loading saved models, etc
-    config = dict(arch="UNet3", kind=KIND, ibnn_at=("mid","enc1"), width=16, n_classes=5, tile=512)
+    config = dict(arch="UNet3", kind=KIND, ibnn_at=("mid"), width=16, n_classes=5, tile=512)
 
     # Load image data via manifest
     manifest = json.load(open("src/data/mask_cls/manifest.json"))
@@ -534,10 +534,11 @@ if __name__ == "__main__":
     #     )
 
     # Load model
+
     model, cfg = load_any(f"models/{KIND}_{epochs}_{training_size}_{val_size}_{crop_size}_mid_model.pt")
 
     # Test different thresholds for optimal threshold pick
-    threshold_sweep(model, val_loader, DEVICE)
+    # threshold_sweep(model, val_loader, DEVICE)
 
     # Test with 3 images
     target_files = [
@@ -551,7 +552,7 @@ if __name__ == "__main__":
         arr, pred = segment_image(
             model,
             file,
-            out_path=f"results/{ind}_{epochs}_{training_size}_{val_size}.png",
+            out_path=f"results/{KIND}_{ind}_{epochs}_{training_size}_{val_size}.png",
             compare=True, 
             device=DEVICE,
             n_classes=5,

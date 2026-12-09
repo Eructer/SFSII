@@ -94,7 +94,7 @@ def evaluate_pq(model, loader, n_classes, tile=512, class_agnostic=False, DEVICE
     stats = new_stats(n_classes)
     for x, y, inst in loader:                           # full images, batch size 1
         logits = tiled_inference(model, x[0].to(DEVICE), tile, n_classes=n_classes)
-        pr_inst, pr_cls, _ = semantic_to_panoptic(logits.softmax(0).cpu().numpy())
+        pr_inst, pr_cls, _ = semantic_to_panoptic(logits.softmax(0).cpu().numpy(), logits=logits, n_classes=n_classes)
         gt_inst, cmap = inst[0].numpy(), y[0].numpy()
         ids, first = np.unique(gt_inst.ravel(), return_index=True)
         gt_cls = {int(i): int(cmap.ravel()[f]) for i, f in zip(ids, first) if i > 0}
@@ -199,7 +199,7 @@ def to_instances(pred, n_classes, min_area=50):
     return inst.astype(np.int32), classes, boxes
 
 
-def semantic_to_panoptic(probs, min_area = 50, lo_thr = 0.0):
+def semantic_to_panoptic(probs, min_area = 50, lo_thr = 0.0, logits = None, n_classes=1):
     """probs: (C, H, W) numpy softmax. Returns instance map, {id: class}, {id: box}."""
     pred, _ = decide(logits.float(), lo_thr)
     return to_instances(pred, n_classes, min_area)
