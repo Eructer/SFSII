@@ -6,6 +6,7 @@ from scipy import ndimage
 import os
 from pathlib import Path
 
+
 def iou(logits, y):
     """Function for getting the IoU score. Closer to 1 is better
 
@@ -104,7 +105,7 @@ def evaluate_pq(model, loader, n_classes, tile=512, class_agnostic=False, DEVICE
 
 
 def soft_iou_loss(logits, y, eps=1e-6):
-    p = 1 - logits.float().softmax(1)[:, 0]           # P(any filament class)
+    p = 1 - logits.float().softmax(1)[:, 0]
     t = (y > 0).float()
     inter = (p * t).sum()
     return 1 - (inter + eps) / (p.sum() + t.sum() - inter + eps)
@@ -118,7 +119,7 @@ def make_panoptic(info, anns_by_img):
     inst_img = Image.new("I", (W, H), 0)
     d = ImageDraw.Draw(inst_img)
     cls_of = {}
-    anns = sorted(anns_by_img.get(info["id"], []), key=lambda a: -a["area"])  # big first, small on top
+    anns = sorted(anns_by_img.get(info["id"], []), key=lambda a: -a["area"])
     for n, a in enumerate(anns, start=1):
         seg = a["segmentation"]
         polys = seg if isinstance(seg[0], list) else [seg]
@@ -153,7 +154,7 @@ def pq_image(gt_inst, gt_cls, pr_inst, pr_cls, stats):
         if gt_cls[g] != pr_cls[p]:
             continue
         iou = i / (g_area[g] + p_area[p] - i)
-        if iou > 0.5:                                  # >0.5 guarantees a unique match
+        if iou > 0.5:
             c = gt_cls[g]
             stats["tp"][c] += 1; stats["iou"][c] += iou
             mg.add(g); mp.add(p)
@@ -190,11 +191,11 @@ def to_instances(pred, n_classes, min_area=50):
             continue
         sub = inst[sl] == i
         if sub.sum() < min_area:
-            inst[sl][sub] = 0                              # drop tiny fragments
+            inst[sl][sub] = 0
             continue
         votes = np.bincount(pred[sl][sub], minlength=n_classes)[1:]
-        classes[i] = int(votes.argmax()) + 1               # majority class
-        boxes[i] = (sl[1].start, sl[0].start, sl[1].stop, sl[0].stop)   # x0, y0, x1, y1
+        classes[i] = int(votes.argmax()) + 1
+        boxes[i] = (sl[1].start, sl[0].start, sl[1].stop, sl[0].stop)
     return inst.astype(np.int32), classes, boxes
 
 
@@ -209,15 +210,15 @@ def save_checkpoint(path, model, opt, epoch, step, best, config, history):
     torch.save({
         "model": model.state_dict(),
         "optimizer": opt.state_dict(),
-        "epoch": epoch,                  # epoch in progress
-        "step": step,                    # steps already finished inside that epoch
+        "epoch": epoch,
+        "step": step,
         "best": float(best),
         "config": config,
-        "history": history[-1000:],      # keep it small
+        "history": history[-1000:],
     }, tmp)
     if path.exists():
         os.replace(path, path.with_name(path.stem + "_prev.pt"))
-    os.replace(tmp, path)                # atomic: a power cut can't leave a half-written file
+    os.replace(tmp, path)
 
 def load_checkpoint(path, model, opt, DEVICE):
     ck = torch.load(path, map_location=DEVICE, weights_only=False)
@@ -228,6 +229,9 @@ def load_checkpoint(path, model, opt, DEVICE):
 @torch.no_grad()
 def threshold_sweep(model, loader, DEVICE, n_images=10, tile=512,
                     thresholds=(0.5, 0.7, 0.8, 0.9, 0.95, 0.98)):
+    """
+    Threshold sweep uses a trained model to do quick predictions at different confidence/threshold levels to test accuracy
+    """
     model.eval()
     fgs, gts = [], []
     for i, (x, y, _) in enumerate(loader):

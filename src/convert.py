@@ -40,7 +40,7 @@ for info in data["images"]:
 
 print(len(data["images"]), "masks written,", n_pos, "contain filaments")
 
-img_path = by_name[Path(info["file_name"]).name]       # lookup built earlier
+img_path = by_name[Path(info["file_name"]).name]
 a = np.array(Image.open(img_path).convert("L"))
 m = make_mask(info)
 

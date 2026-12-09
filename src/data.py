@@ -5,7 +5,7 @@ import random
 import torch
 
 def flip_cls(m, axis):
-    m = np.flip(m, axis).copy()                  # a mirror image reverses chirality
+    m = np.flip(m, axis).copy()
     a, b = m == 1, m == 2
     m[a], m[b] = 2, 1
     return m
@@ -26,7 +26,7 @@ class FilamentDataset(Dataset):
         img = np.array(Image.open(ip).convert("L"))
         cls = np.array(Image.open(cp)).astype(np.int64)
 
-        if not self.tile:                         # evaluation: full image + instance map
+        if not self.tile:
             inst = np.array(Image.open(np_)).astype(np.int64)
             x = torch.from_numpy(img).float().div(255).unsqueeze(0)
             return x, torch.from_numpy(cls), torch.from_numpy(inst)
@@ -36,7 +36,7 @@ class FilamentDataset(Dataset):
         if random.random() < self.fg_prob:
             present = [c for c in (1, 2, 3, 4) if (cls == c).any()]
             if present:
-                c = random.choice(present)       # class-balanced center
+                c = random.choice(present)
                 fg = np.flatnonzero(cls == c)
                 cy, cx = divmod(int(fg[random.randrange(fg.size)]), W)
                 y = min(max(cy - t // 2, 0), H - t)
@@ -48,7 +48,7 @@ class FilamentDataset(Dataset):
         if self.augment:
             if random.random() < 0.5: img, cls = np.flip(img, 1), flip_cls(cls, 1)
             if random.random() < 0.5: img, cls = np.flip(img, 0), flip_cls(cls, 0)
-            k = random.randint(0, 3)             # 90° rotations preserve chirality
+            k = random.randint(0, 3)
             img, cls = np.rot90(img, k), np.rot90(cls, k)
 
         x = torch.from_numpy(np.ascontiguousarray(img)).float().div(255).unsqueeze(0)
