@@ -1,87 +1,60 @@
 # SFSII
 Solar Filament Segmentation Implementing IBNN
 
-# Notes on IBNN Code
+## Data
 
-## What we can re-use
+Images are `2040x2040` pixels
 
-- `modified_rf.nn_layers` : Classes (`IBNNLiteLayer`, `IBNNLayer`, `SMLayer`)
+Due to hardware limitations cropping was implemented and used to train on smaller subsets during training
 
-We can just build on top of them and shouldn't need to modify the code
+## Model Architecture
 
-But we do need to make sure we have all the subclass dependencies when using in project
+```
+conv -> conv -> conv -> transpose -> conv -> transpose -> conv -> conv2d -> maxpool
+```
 
-### `IBNNLayer`
+## Training
 
-Layer implemetating the Implicitly-Biased Neural Network layer
+Trained on `AMD 6700` and `NVIDIA Tesla P40`
 
-Extends
-- `IBNNInternalLayer`
+Training parameters 
+- Epochs = `10`
+- Validation images = `50`
+- Number of crops per image = `8`
+- Crop size = `512x512`
+- IBNN at `mid` convolution
+  - IBNN at the middle of the architecture
 
-Parameters come from `IBNNInternalLayer`
+| Number of Training Images | Hours to Train |
+|---|---|
+| 100 | 30 |
+| 150 | 41.2 |
 
-### `IBNNLiteLayer`
+## Accuracy and Testing
 
-Layer implementing a simplified version of the IBNN layer
+Using our function `threshold_sweep` we can test predictions using different thresholds/confidence values.
 
-Extends
-- `INRFFamilyLayer`
+The main scoring we use is IoU scoring, where we want the score to be 1 (ideally).
 
-Parameters
-- `in_channels` : `int`, number of input channels
-- `out_channels` : `int`, number of output channels
-- `phi_activation` : `str` or `list[str]`, phi actication function?
-- `m_kernel_size` : `tuple[int]` or `tuple[float]` or `list[int]` or `list[float]` or `int` or `float`
-- `m_padding` : `str` or optional
-- `m_padding_mode` : `str` or optional
-- `m_groups` : `int` or optional
-- `m_initialization` : `str` or `dict[str]` or `torch.Tensor` or `int` or `float` or optional
-- `m_trainable` : `bool` or optional
-- `in_size` : `tuple[int]` or optional
-- `sigma_actication` : `str` or `list[str]`
-- `sigma_x_compress` : `int` or `float` or `list[int or float]` or `tuple[int or float]`
-- `sigma_y_stretch` : `int` or `float` or `list[int or float]` or `tuple[int or float]`
-- `sigma_x_offset` : `int` or `float` or `list[int or float]` or `tuple[int or float]`
-- `sigma_y_offset` : `int` or `float` or `list[int or float]` or `tuple[int or float]`
-- `sigma_x_compress_trainable` : `bool` or optional
-- `sigma_y_compress_trainable` : `bool` or optional
-- `lambda_type` : `str` or optional
-- `initial_lambda` : `int` or `float` or `torch.Tensor`
-- `lambda_trainable` : `bool` or optional
-- `w_kernel_size` : `tuple[int]` or `tuple[float]` or `list[int]` or `list[float]` or `int` or `float`
-- `w_padding_mode` : `str` or optional
-- `w_groups` : `int` or optional
-- `w_intitialization` : `str` or `dict[str]` or `torch.Tensor` or `int` or `float` or optional
-- `w_trainable` : `bool` or optional
+For the testing, the true value is `0.037`.
 
+| Threshold Value | IoU Score | Prediction Value |
+|---|---|---|
+|0.5|0.0331|0.0812|
+|0.7|0.0544|0.0422|
+|0.8|0.0778|0.027|
+|0.9|0.1241|0.135|
+|0.95|0.1744|0.071|
+|0.98|0.2143|0.03|
 
-### `SMLayer`
+With our best trained model, the best threshold value to use for predictions is `0.98`.
 
-Layer implementing the Standard Model neural network layer
+### Test with Images
 
-Extends
-- `ModifiedRFLayer`
-- `nn.Module`
+We tested the model with threshold `0.98` with 3 images from the test set
 
-Parameters
-- `in_channels` : `int`, input channels of image
-- `out_channels` : `int`, output channels of image
-- `phi_activation` : `str` or `list[str]`
-- `m_kernel_size` : `tuple[int]`, size of the kernel convolving the input image
-- `m_padding` : `str` or optional
-- `m_padding_mode` : `str` or optional
-- `m_groups` : `int` or optional
-- `m_initialization` : `str` or `dict[str]`, Initialization mode for the filter mask
-- `m_trainable` : `bool` or optional, indicates whether the corresponding element of theta performs gradient calculations or remains with its initial value
-- `b_type` : `str` or optional, defines whether the same bias, although independent per channel, is shared for the whole image
-- `initial_b` : `int` or `float` or `torch.Tensor`
-- `b_trainable` : `bool` or optional, indicates whether the corresponding element of theta performs gradient calculations or remains with its initial value
-- `in_size` : `tuple[int]` or optional, 2D tuple indicating the size of the input image to the layer
+![](/results/0_10_150_50_compare.png)
+![](/results/1_10_150_50_compare.png)
+![](/results/2_10_150_50_compare.png)
 
-### What to replace for ViT or other segmentation
-
-- `obtain_classification_dataset_loaders` : Datasets are currently hardcoded
-  - Write a normal PyTorch `Dataset` and `DataLoader`
-- `ClassifierBaseModel` and subclasses
-- `classifier_training` : The training is build for cross-entropy
-  - We need our own loop using either Dice or CE Loss and IoU
+We can see that even with the limited resources (GPU compute) and what we trained the model on it can predict pretty accurate segments.
