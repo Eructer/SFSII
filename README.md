@@ -7,7 +7,9 @@ Solar Filament Segmentation Implementing IBNN
 
 ### Data setup
 
-Unzip the [data.zip](/src/data.zip), this contains the following images (each in their own sub folder)
+You shouldn't need to do any data modification
+
+The data folder contains the following images (each in their own sub folder)
 - Original dataset images
 - Masked images
 - Training, mask, and bounding box image sets
