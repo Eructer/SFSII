@@ -8,8 +8,6 @@ __pycache__/
 
 # Data
 data/
-*.pth
-
 # Distribution / packaging
 .Python
 build/

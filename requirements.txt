@@ -1,9 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cu128
-
 torch==2.7.0
 torchvision
 torchaudio
-
 boto3
 mlflow==2.18.0
 ipykernel
@@ -19,6 +17,5 @@ sphinx
 toml
 tomli
 tqdm
-
 torchdeq==0.1.0
 torchattacks==3.3.0
